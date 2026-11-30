@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kış Paleti</title>
+<meta name="description" content="Kış temalı renk paletleri üret, kontrastlarını gör, CSS olarak kopyala.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%231b3a4b' d='M0 0h11v32H0z'/><path fill='%2365a9c9' d='M11 0h11v32H11z'/><path fill='%23e3f3fa' d='M22 0h10v32H22z'/></svg>">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#191c1f;font:16px/1.5 'Segoe UI',system-ui,sans-serif}
+.ust{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 22px}
+h1{font-size:1.25rem;margin:0 auto 0 0}
+select,.ust button{font:inherit;padding:7px 14px;border:1px solid #8a949c;border-radius:6px;background:#fff;color:inherit;cursor:pointer}
+#uret{background:#191c1f;color:#fff;border-color:#191c1f}
+:focus-visible{outline:3px solid #0a6cff;outline-offset:2px}
+#palet{display:grid;grid-template-columns:repeat(5,1fr);height:54vh;min-height:330px}
+.renk{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:4px;padding:20px;min-width:0}
+.renk button{font:inherit;color:inherit;background:none;border:0;border-radius:4px;padding:3px 6px;margin-left:-6px;cursor:pointer;text-align:left}
+.renk button:hover{text-decoration:underline}
+.renk .kod{font-size:1.35rem;font-weight:650;font-variant-numeric:tabular-nums}
+.renk button:focus-visible{outline-color:currentColor}
+.alt{max-width:1000px;margin:auto;padding:26px 22px 48px}
+h2{font-size:1.1rem;margin:0 0 4px}
+.alt p{margin:0 0 14px;color:#555e66}
+.kaydir{overflow-x:auto}
+table{border-collapse:separate;border-spacing:4px;width:100%;min-width:620px;table-layout:fixed}
+td,th{height:62px;border-radius:6px;text-align:center;font-weight:400}
+td b{display:block;font-size:1.1rem}
+td small{font-size:.8rem}
+td.zayif{background:#f0f2f3;color:#555e66}
+th{font-size:.9rem;font-variant-numeric:tabular-nums}
+#durum{min-height:1.5em;padding:0 22px}
+@media (max-width:640px){#palet{grid-template-columns:1fr;height:auto}.renk{flex-direction:row;align-items:center;justify-content:space-between;padding:16px 22px;min-height:76px}}
+@media (prefers-color-scheme:dark){body{background:#121518;color:#eceff1}select,.ust button{background:#1e2327;border-color:#6b757d}#uret{background:#eceff1;color:#121518}.alt p{color:#a9b3ba}td.zayif{background:#1e2327;color:#a9b3ba}}
+</style>
+</head>
+<body>
+<div class="ust">
+  <h1>Kış Paleti</h1>
+  <label>Tema <select id="tema"></select></label>
+  <button id="uret">Yeni palet (Boşluk)</button>
+  <button id="css">CSS kopyala</button>
+  <button id="paylas">Bağlantı kopyala</button>
+</div>
+<div id="durum" role="status"></div>
+<div id="palet"></div>
+<div class="alt">
+  <h2>Hangi renkler birlikte okunur?</h2>
+  <p>Satırdaki renk zemin, sütundaki renk yazı. Normal yazı için en az 4,5 (AA), büyük yazı için en az 3 gerekir.</p>
+  <div class="kaydir"><table id="tablo"></table></div>
+</div>
+<script src="mantik.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let p = [];
+for (const [k, t] of Object.entries(Palet.TEMALAR)) $("tema").add(new Option(t.ad, k));
+
+async function kopyala(metin, mesaj) {
+  try { await navigator.clipboard.writeText(metin); $("durum").textContent = mesaj; }
+  catch { $("durum").textContent = "Kopyalanamadı: " + metin; }
+}
+function oge(e, metin, sinif) { const x = document.createElement(e); x.textContent = metin; if (sinif) x.className = sinif; return x; }
+function boya(e, zemin, yazi) { e.style.background = zemin; e.style.color = yazi; return e; }
+
+function ciz() {
+  $("palet").replaceChildren(...p.map((x) => {
+    const k = boya(oge("div", "", "renk"), x.renk, Palet.yaziRengi(x.renk));
+    const kod = oge("button", x.renk, "kod");
+    kod.setAttribute("aria-label", `${x.renk} kodunu kopyala`);
+    kod.onclick = () => kopyala(x.renk, `${x.renk} kopyalandı.`);
+    const kilit = oge("button", x.kilit ? "Kilitli" : "Kilitle");
+    kilit.setAttribute("aria-pressed", x.kilit);
+    kilit.setAttribute("aria-label", `${x.renk} rengini kilitle`);
+    kilit.onclick = () => {
+      x.kilit = !x.kilit;
+      kilit.textContent = x.kilit ? "Kilitli" : "Kilitle";
+      kilit.setAttribute("aria-pressed", x.kilit);
+    };
+    k.append(kod, kilit);
+    return k;
+  }));
+
+  const bas = document.createElement("tr");
+  bas.append(oge("td", ""), ...p.map((x) => { const h = oge("th", x.renk); h.scope = "col"; return h; }));
+  $("tablo").replaceChildren(bas, ...p.map((z) => {
+    const s = document.createElement("tr"), h = oge("th", z.renk);
+    h.scope = "row";
+    s.append(h, ...p.map((y) => {
+      if (y === z) return oge("td", "");
+      const k = Palet.kontrast(z.renk, y.renk);
+      const d = oge("td", "");
+      // 4,49 gibi değerler yuvarlanıp 4,5 görünmesin diye aşağı yuvarlanır
+      d.append(oge("b", (Math.floor(k * 10) / 10).toLocaleString("tr-TR", { minimumFractionDigits: 1 })), oge("small", Palet.seviye(k)));
+      // Okunmayan çiftler kendi renkleriyle boyanmaz
+      if (k >= 4.5) boya(d, z.renk, y.renk); else d.className = "zayif";
+      return d;
+    }));
+    return s;
+  }));
+}
+
+function kaydet() {
+  const h = "#" + $("tema").value + "-" + p.map((x) => x.renk.slice(1)).join("-");
+  try { history.replaceState(null, "", h); } catch { location.hash = h; }
+}
+function uret() { p = Palet.palet($("tema").value, Math.random, p); $("durum").textContent = ""; ciz(); kaydet(); }
+function adrestenOku() {
+  const m = location.hash.match(/^#([a-z]+)((?:-[0-9a-f]{6}){5})$/i);
+  if (!m || !Object.hasOwn(Palet.TEMALAR, m[1])) return false;
+  $("tema").value = m[1];
+  p = m[2].slice(1).split("-").map((r) => ({ renk: "#" + r.toLowerCase(), kilit: false }));
+  ciz();
+  return true;
+}
+
+$("uret").onclick = uret;
+$("tema").onchange = uret;
+$("css").onclick = () => kopyala(Palet.cssYaz(p.map((x) => x.renk)), "CSS değişkenleri kopyalandı.");
+$("paylas").onclick = () => { kaydet(); kopyala(location.href, "Bağlantı kopyalandı."); };
+addEventListener("keydown", (e) => {
+  if (e.code === "Space" && !e.repeat && !e.target.closest("button,select")) { e.preventDefault(); uret(); }
+});
+addEventListener("hashchange", adrestenOku);
+if (!adrestenOku()) uret();
+</script>
+</body>
+</html>
